@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>GitHub Repos Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      :root {
+        --bg: #eef0f3;
+        --card: #ffffff;
+        --card-border: #dde1e8;
+        --ink: #16181d;
+        --ink-2: #3d4451;
+        --muted: #6b7280;
+        --accent: #b8860b;
+        --accent-strong: #8a6408;
+        --accent-soft: #fdf3d7;
+        --track: #e8ebf0;
+        --chip-bg: #f1f3f6;
+        --chip-border: #d5dae2;
+        --row-hover: #f7f8fa;
+        --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .05);
+        --good: #1a7f4b;
+        --warn: #b45309;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101216;
+          --card: #1a1d23;
+          --card-border: #2b2f38;
+          --ink: #f2f3f5;
+          --ink-2: #c6cbd4;
+          --muted: #9aa1ad;
+          --accent: #f2c811;
+          --accent-strong: #f2c811;
+          --accent-soft: #2e2a12;
+          --track: #2b2f38;
+          --chip-bg: #22262e;
+          --chip-border: #363b46;
+          --row-hover: #20242c;
+          --shadow: 0 1px 2px rgba(0,0,0,.4);
+          --good: #4ade80;
+          --warn: #fbbf24;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      a { color: var(--accent-strong); }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      /* ---------- Header ---------- */
+      .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+      .page-head h1 {
+        font-family: "Archivo", "Segoe UI", sans-serif;
+        font-size: clamp(24px, 4vw, 34px);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0 0 4px;
+      }
+      .page-head .sub { color: var(--ink-2); margin: 0; font-size: 14.5px; }
+      .page-head .sub a { font-weight: 600; text-decoration: none; }
+      .page-head .sub a:hover { text-decoration: underline; }
+      .snapshot {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 12px;
+        color: var(--ink-2);
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: 6px;
+        padding: 8px 12px;
+        box-shadow: var(--shadow);
+        white-space: nowrap;
+      }
+      .snapshot b { color: var(--ink); }
+
+      /* ---------- Cards & grid ---------- */
+      .card {
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+      }
+      .card h2 {
+        font-family: "Archivo", "Segoe UI", sans-serif;
+        font-size: 15px; font-weight: 700; letter-spacing: .01em;
+        margin: 0 0 2px;
+      }
+      .card .card-sub { color: var(--muted); font-size: 12.5px; margin: 0 0 14px; }
+
+      .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 12px; }
+      .kpi { padding: 16px 16px 14px; }
+      .kpi .k-label { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+      .kpi .k-value { font-family: "Archivo", sans-serif; font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+      .kpi .k-note { font-size: 12.5px; color: var(--ink-2); margin: 7px 0 0; }
+      .kpi .k-note b { color: var(--ink); }
+      .kpi .k-note .flag { color: var(--warn); font-weight: 600; }
+      .kpi .k-note .ok { color: var(--good); font-weight: 600; }
+
+      .grid-2 { display: grid; grid-template-columns: 5fr 7fr; gap: 12px; margin-bottom: 12px; align-items: start; }
+      .grid-2b { display: grid; grid-template-columns: 5fr 7fr; gap: 12px; margin-bottom: 12px; align-items: start; }
+
+      /* ---------- Donut ---------- */
+      .donut-flex { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+      .donut-box { position: relative; width: 168px; height: 168px; flex: 0 0 auto; margin: 0 auto; }
+      .donut-box svg { display: block; }
+      .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+      .donut-center .big { font-family: "Archivo", sans-serif; font-size: 34px; font-weight: 800; line-height: 1; }
+      .donut-center .small { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+      .legend { list-style: none; margin: 0; padding: 0; flex: 1 1 170px; min-width: 170px; }
+      .legend li { display: flex; align-items: center; gap: 8px; padding: 4.5px 0; font-size: 13.5px; }
+      .legend .dot { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
+      .legend .l-name { color: var(--ink-2); }
+      .legend .l-val { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+
+      /* ---------- Monthly bars ---------- */
+      .bars-scroll { width: 100%; }
+      .bars-scroll svg { display: block; width: 100%; height: auto; }
+      .axis-note { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+
+      /* ---------- Category bars ---------- */
+      .cat-row { margin-bottom: 16px; }
+      .cat-row:last-child { margin-bottom: 2px; }
+      .cat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+      .cat-name { font-weight: 600; font-size: 14px; }
+      .cat-val { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+      .cat-track { height: 12px; background: var(--track); border-radius: 3px; overflow: hidden; }
+      .cat-fill { height: 100%; border-radius: 3px; }
+      .cat-desc { font-size: 12.5px; color: var(--muted); margin: 5px 0 0; }
+
+      /* ---------- Insights ---------- */
+      .insights { list-style: none; margin: 0; padding: 0; }
+      .insights li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--card-border); }
+      .insights li:first-child { padding-top: 2px; }
+      .insights li:last-child { border-bottom: none; padding-bottom: 0; }
+      .insights .n {
+        font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 12px;
+        color: var(--accent-strong); background: var(--accent-soft);
+        border-radius: 5px; min-width: 26px; height: 26px;
+        display: flex; align-items: center; justify-content: center; flex: 0 0 auto; margin-top: 1px;
+      }
+      .insights p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+      .insights p b { color: var(--ink); }
+
+      /* ---------- Filters ---------- */
+      .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+      .filters .search { flex: 1 1 220px; position: relative; }
+      .filters input[type="search"] {
+        width: 100%; padding: 8px 12px; font: inherit; font-size: 14px;
+        background: var(--card); color: var(--ink);
+        border: 1px solid var(--card-border); border-radius: 8px; box-shadow: var(--shadow);
+      }
+      .filters select {
+        font: inherit; font-size: 14px; padding: 8px 10px;
+        background: var(--card); color: var(--ink);
+        border: 1px solid var(--card-border); border-radius: 8px; box-shadow: var(--shadow);
+        max-width: 100%;
+      }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+      .chip {
+        font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+        padding: 6px 12px; border-radius: 999px;
+        background: var(--chip-bg); color: var(--ink-2);
+        border: 1px solid var(--chip-border);
+        display: inline-flex; align-items: center; gap: 7px;
+      }
+      .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
+      .chip .cnt { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; font-weight: 500; opacity: .75; }
+      .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .chip:focus-visible, .filters input:focus-visible, .filters select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      /* ---------- Table ---------- */
+      .table-card { padding: 6px 0 0; overflow: hidden; }
+      .table-card .t-head { padding: 12px 18px 10px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .table-card h2 { margin: 0; }
+      .showing { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--muted); }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      thead th {
+        text-align: left; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase;
+        color: var(--muted); font-weight: 600;
+        padding: 10px 18px; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border);
+        background: var(--chip-bg);
+      }
+      tbody td { padding: 11px 18px; border-bottom: 1px solid var(--card-border); vertical-align: middle; }
+      tbody tr:last-child td { border-bottom: none; }
+      tbody tr:hover { background: var(--row-hover); }
+      .repo-name { font-weight: 600; text-decoration: none; word-break: break-word; }
+      .repo-name:hover { text-decoration: underline; }
+      .lang-cell { white-space: nowrap; color: var(--ink-2); }
+      .lang-cell .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: baseline; }
+      .cat-tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--chip-border); color: var(--ink-2); white-space: nowrap; }
+      .date-cell { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+      .desc-yes { color: var(--good); font-weight: 600; font-size: 13px; }
+      .desc-no { color: var(--muted); font-size: 13px; }
+      .empty-row td { text-align: center; color: var(--muted); padding: 28px 18px; }
+
+      footer { margin-top: 18px; color: var(--muted); font-size: 12.5px; }
+      footer a { color: var(--ink-2); }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 1020px) {
+        .kpis { grid-template-columns: repeat(3, 1fr); }
+        .grid-2, .grid-2b { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 620px) {
+        .kpis { grid-template-columns: repeat(2, 1fr); }
+        .kpi .k-value { font-size: 27px; }
+        .wrap { padding: 14px 10px 32px; }
+        .card { padding: 14px; }
+        .table-card { padding-top: 2px; }
+        /* Table becomes stacked rows */
+        table, thead, tbody, tr, td { display: block; }
+        thead { position: absolute; left: -9999px; top: -9999px; }
+        tbody tr { padding: 10px 16px 12px; border-bottom: 1px solid var(--card-border); }
+        tbody tr:last-child { border-bottom: none; }
+        tbody td { border: none; padding: 2.5px 0; }
+        tbody td::before {
+          content: attr(data-label); display: inline-block; min-width: 92px;
+          font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600;
+          vertical-align: baseline;
+        }
+        td.repo-cell::before { display: none; }
+        td.repo-cell { padding-bottom: 5px; }
+        .repo-name { font-size: 15.5px; }
+        .empty-row td::before { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <div class="page-head">
+        <div>
+          <h1>GitHub Repository Dashboard</h1>
+          <p class="sub">Portfolio analytics for <a href="https://github.com/Parth-Deshmukh-2004" target="_blank" rel="noopener">Parth Deshmukh</a> · @Parth-Deshmukh-2004 · all repositories are public</p>
+        </div>
+        <div class="snapshot">Snapshot <b>29 Nov 2026</b> · Source: GitHub profile</div>
+      </div>
+
+      <!-- KPI band -->
+      <section class="kpis" aria-label="Key figures">
+        <div class="card kpi">
+          <p class="k-label">Total repositories</p>
+          <div class="k-value">22</div>
+          <p class="k-note"><b>100% public</b> · 0 private</p>
+        </div>
+        <div class="card kpi">
+          <p class="k-label">Languages used</p>
+          <div class="k-value">7</div>
+          <p class="k-note">Led by <b>JavaScript</b> · 7 repos</p>
+        </div>
+        <div class="card kpi">
+          <p class="k-label">Created in Nov 2026</p>
+          <div class="k-value">9</div>
+          <p class="k-note"><b>41%</b> of the whole portfolio</p>
+        </div>
+        <div class="card kpi">
+          <p class="k-label">Created in 2026</p>
+          <div class="k-value">18</div>
+          <p class="k-note"><b>82%</b> of all repos · 4 in 2024</p>
+        </div>
+        <div class="card kpi">
+          <p class="k-label">With a description</p>
+          <div class="k-value">2</div>
+          <p class="k-note"><span class="flag">Only 9%</span> · 20 have none</p>
+        </div>
+        <div class="card kpi">
+          <p class="k-label">Active span</p>
+          <div class="k-value" style="font-size:24px; padding-top:5px;">Feb 24 – Nov 26</div>
+          <p class="k-note">First: <b>OLED-DESIGN</b> · Latest: <b>fun-fact-ai-aws</b></p>
+        </div>
+      </section>
+
+      <!-- Charts row 1 -->
+      <div class="grid-2">
+        <section class="card" aria-labelledby="donut-h">
+          <h2 id="donut-h">Repositories by primary language</h2>
+          <p class="card-sub">Share of 22 repos · language as reported by GitHub</p>
+          <div class="donut-flex">
+            <div class="donut-box">
+              <svg id="donut" width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="Donut chart of repositories by language"></svg>
+              <div class="donut-center"><span class="big">22</span><span class="small">repositories</span></div>
+            </div>
+            <ul class="legend" id="donut-legend"></ul>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="bars-h">
+          <h2 id="bars-h">Repository creation over time</h2>
+          <p class="card-sub">Repos created per month · Feb 2024 – Nov 2026 · empty months are real gaps, not missing data</p>
+          <div class="bars-scroll">
+            <svg id="monthbars" viewBox="0 0 720 240" role="img" aria-label="Bar chart of repositories created per month"></svg>
+          </div>
+          <p class="axis-note">Peak: <b>Nov 2026 with 9 repos</b> — 41% of the entire portfolio created in a single month. No repos were created in 2025.</p>
+        </section>
+      </div>
+
+      <!-- Charts row 2 -->
+      <div class="grid-2b">
+        <section class="card" aria-labelledby="cat-h">
+          <h2 id="cat-h">Portfolio mix by work stream</h2>
+          <p class="card-sub">Grouped by project type, newest stream first</p>
+          <div id="cat-bars"></div>
+        </section>
+
+        <section class="card" aria-labelledby="ins-h">
+          <h2 id="ins-h">Analyst insights</h2>
+          <p class="card-sub">What the numbers say, read like a portfolio review</p>
+          <ul class="insights">
+            <li><span class="n">1</span><p><b>A clear pivot to DevOps &amp; cloud.</b> The 5 most recent repos (22–29 Nov 2026) are all cloud work — Terraform, AWS and serverless — while the 2024 repos are embedded C++ and Arduino.</p></li>
+            <li><span class="n">2</span><p><b>Activity is heavily back-loaded.</b> 18 of 22 repos (82%) were created in 2026, and 9 in November 2026 alone. 2025 has zero repos — a full gap year in the timeline.</p></li>
+            <li><span class="n">3</span><p><b>JavaScript is the workhorse.</b> 7 repos (32%) are JavaScript, mostly the Oct–Nov 2026 architecture visualisers. HCL appears exactly once — <b>3-tier-terraform</b> — despite Terraform featuring in several projects.</p></li>
+            <li><span class="n">4</span><p><b>Biggest quick win: descriptions.</b> Only 2 of 22 repos (9%) have a GitHub description — OLED-DESIGN and HTML-CSS-. One line on each DevOps repo would make the portfolio readable to a recruiter in seconds.</p></li>
+            <li><span class="n">5</span><p><b>Three repos report no language.</b> weather-web, Project01 and Arduino-oled have no primary language detected by GitHub — worth a look at what's actually in them.</p></li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- Filters -->
+      <div class="chips" id="lang-chips" role="group" aria-label="Filter by language"></div>
+      <div class="filters">
+        <div class="search">
+          <input type="search" id="q" placeholder="Search repositories by name…" aria-label="Search repositories by name" />
+        </div>
+        <select id="f-cat" aria-label="Filter by work stream">
+          <option value="">All work streams</option>
+          <option value="DevOps &amp; Cloud">DevOps &amp; Cloud</option>
+          <option value="Visuals &amp; Learning">Visuals &amp; Learning</option>
+          <option value="Embedded &amp; Apps">Embedded &amp; Apps</option>
+        </select>
+        <select id="f-sort" aria-label="Sort repositories">
+          <option value="new">Sort: Newest first</option>
+          <option value="old">Sort: Oldest first</option>
+          <option value="az">Sort: Name A–Z</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <section class="card table-card" aria-labelledby="tbl-h">
+        <div class="t-head">
+          <h2 id="tbl-h">All repositories</h2>
+          <span class="showing" id="showing"></span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Repository</th>
+              <th scope="col">Language</th>
+              <th scope="col">Work stream</th>
+              <th scope="col">Created</th>
+              <th scope="col">Description</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </section>
+
+      <footer>
+        Data snapshot taken 29 Nov 2026 from the public GitHub profile
+        <a href="https://github.com/Parth-Deshmukh-2004?tab=repositories" target="_blank" rel="noopener">github.com/Parth-Deshmukh-2004</a>.
+        Dates are repository creation dates as listed on GitHub; this page is a fixed snapshot and does not refresh itself.
+      </footer>
+    </main>
+
+    <script>
+      // ---- Single source of truth: the 22 public repos, verified 29 Nov 2026 ----
+      var OWNER = "Parth-Deshmukh-2004";
+      var REPOS = [
+        { name: "fun-fact-ai-aws", lang: "CSS", cat: "DevOps & Cloud", date: "2026-11-29", desc: false },
+        { name: "weather-website", lang: "JavaScript", cat: "DevOps & Cloud", date: "2026-11-29", desc: false },
+        { name: "weather-web", lang: null, cat: "DevOps & Cloud", date: "2026-11-29", desc: false },
+        { name: "3-tier-terraform", lang: "HCL", cat: "DevOps & Cloud", date: "2026-11-28", desc: false },
+        { name: "aws-hyperviser", lang: "JavaScript", cat: "DevOps & Cloud", date: "2026-11-22", desc: false },
+        { name: "Converting-Linux-Into-Web-Server-Visual", lang: "JavaScript", cat: "Visuals & Learning", date: "2026-11-02", desc: false },
+        { name: "apache-server-visual", lang: "JavaScript", cat: "Visuals & Learning", date: "2026-11-01", desc: false },
+        { name: "Flipkart", lang: "HTML", cat: "Visuals & Learning", date: "2026-11-01", desc: false },
+        { name: "Parth-Deshmukh-portfolio", lang: "HTML", cat: "Visuals & Learning", date: "2026-11-01", desc: false },
+        { name: "3-TIER-architecture-visual", lang: "JavaScript", cat: "Visuals & Learning", date: "2026-10-31", desc: false },
+        { name: "ngnix-visual", lang: "JavaScript", cat: "Visuals & Learning", date: "2026-10-31", desc: false },
+        { name: "3-TIER-ARCH", lang: "JavaScript", cat: "Visuals & Learning", date: "2026-10-29", desc: false },
+        { name: "cicdproject", lang: "HTML", cat: "Visuals & Learning", date: "2026-10-22", desc: false },
+        { name: "Project01", lang: null, cat: "Visuals & Learning", date: "2026-09-05", desc: false },
+        { name: "Locker-", lang: "Dart", cat: "Embedded & Apps", date: "2026-04-30", desc: false },
+        { name: "vein-visualizer", lang: "Python", cat: "Embedded & Apps", date: "2026-04-08", desc: false },
+        { name: "vein-cloud", lang: "Python", cat: "Embedded & Apps", date: "2026-03-02", desc: false },
+        { name: "tempguard-app", lang: "Dart", cat: "Embedded & Apps", date: "2026-02-18", desc: false },
+        { name: "MPU6050", lang: "C++", cat: "Embedded & Apps", date: "2024-09-17", desc: false },
+        { name: "Arduino-oled", lang: null, cat: "Embedded & Apps", date: "2024-07-09", desc: false },
+        { name: "OLED-DESIGN", lang: "C++", cat: "Embedded & Apps", date: "2024-02-18", desc: true },
+        { name: "HTML-CSS-", lang: "CSS", cat: "Embedded & Apps", date: "2024-02-18", desc: true }
+      ];
+
+      var LANG_COLORS = {
+        "JavaScript": "#e3b341",
+        "HTML": "#e34c26",
+        "CSS": "#7b5ea7",
+        "Python": "#3572A5",
+        "Dart": "#00B4AB",
+        "C++": "#d1607f",
+        "HCL": "#5b4bc4",
+        "Not detected": "#9aa1ad"
+      };
+      var CAT_COLORS = {
+        "DevOps & Cloud": "#b8860b",
+        "Visuals & Learning": "#2f6f9f",
+        "Embedded & Apps": "#5c7a4d"
+      };
+      var CAT_BLURBS = {
+        "DevOps & Cloud": "Terraform, AWS and serverless builds — all from Nov 2026.",
+        "Visuals & Learning": "Interactive explainers for Linux servers, Nginx and 3-tier architecture, plus web practice.",
+        "Embedded & Apps": "The electronics roots: Arduino/OLED, MPU6050, vein imaging and Flutter apps."
+      };
+      var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+      function langKey(r) { return r.lang || "Not detected"; }
+      function fmtDate(iso) {
+        var p = iso.split("-");
+        return parseInt(p[2], 10) + " " + MONTHS[parseInt(p[1], 10) - 1] + " " + p[0];
+      }
+      function esc(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      // ---- Donut: language share ----
+      (function buildDonut() {
+        var counts = {};
+        REPOS.forEach(function (r) { var k = langKey(r); counts[k] = (counts[k] || 0) + 1; });
+        var entries = Object.keys(counts).map(function (k) { return { k: k, v: counts[k] }; })
+          .sort(function (a, b) { return b.v - a.v; });
+        var total = REPOS.length;
+        var cx = 84, cy = 84, rO = 78, rI = 52;
+        var svg = document.getElementById("donut");
+        var legend = document.getElementById("donut-legend");
+        var angle = -Math.PI / 2;
+        var parts = [];
+        entries.forEach(function (e) {
+          var frac = e.v / total;
+          var a2 = angle + frac * Math.PI * 2;
+          var large = frac > 0.5 ? 1 : 0;
+          var x1 = cx + rO * Math.cos(angle), y1 = cy + rO * Math.sin(angle);
+          var x2 = cx + rO * Math.cos(a2), y2 = cy + rO * Math.sin(a2);
+          var x3 = cx + rI * Math.cos(a2), y3 = cy + rI * Math.sin(a2);
+          var x4 = cx + rI * Math.cos(angle), y4 = cy + rI * Math.sin(angle);
+          var d = "M" + x1.toFixed(2) + " " + y1.toFixed(2) +
+                  " A" + rO + " " + rO + " 0 " + large + " 1 " + x2.toFixed(2) + " " + y2.toFixed(2) +
+                  " L" + x3.toFixed(2) + " " + y3.toFixed(2) +
+                  " A" + rI + " " + rI + " 0 " + large + " 0 " + x4.toFixed(2) + " " + y4.toFixed(2) + " Z";
+          parts.push('<path d="' + d + '" fill="' + LANG_COLORS[e.k] + '"><title>' + esc(e.k) + ": " + e.v + " repos</title></path>");
+          angle = a2;
+          var li = document.createElement("li");
+          li.innerHTML = '<span class="dot" style="background:' + LANG_COLORS[e.k] + '"></span>' +
+            '<span class="l-name">' + esc(e.k) + '</span>' +
+            '<span class="l-val">' + e.v + " · " + Math.round(frac * 100) + "%</span>";
+          legend.appendChild(li);
+        });
+        svg.innerHTML = parts.join("");
+      })();
+
+      // ---- Monthly bars: Feb 2024 .. Nov 2026, real time scale, gaps shown ----
+      (function buildBars() {
+        var counts = {};
+        REPOS.forEach(function (r) { var k = r.date.slice(0, 7); counts[k] = (counts[k] || 0) + 1; });
+        var months = [];
+        var y = 2024, m = 2;
+        while (y < 2026 || (y === 2026 && m <= 11)) {
+          var key = y + "-" + (m < 10 ? "0" + m : "" + m);
+          months.push({ key: key, y: y, m: m, v: counts[key] || 0 });
+          m++; if (m > 12) { m = 1; y++; }
+        }
+        var max = 0;
+        months.forEach(function (mo) { if (mo.v > max) max = mo.v; });
+        var W = 720, H = 240, padL = 30, padB = 34, padT = 22;
+        var plotW = W - padL - 6, plotH = H - padB - padT;
+        var step = plotW / months.length;
+        var barW = Math.max(6, step * 0.62);
+        var out = [];
+        // gridlines + y ticks at 0, 3, 6, 9
+        [0, 3, 6, 9].forEach(function (t) {
+          var gy = padT + plotH - (t / max) * plotH;
+          out.push('<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - 6) + '" y2="' + gy + '" stroke="var(--card-border)" stroke-width="1"/>');
+          out.push('<text x="' + (padL - 7) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="11" fill="var(--muted)" font-family="IBM Plex Mono, monospace">' + t + "</text>");
+        });
+        months.forEach(function (mo, i) {
+          var x = padL + i * step + (step - barW) / 2;
+          var h = (mo.v / max) * plotH;
+          var by = padT + plotH - h;
+          if (mo.v > 0) {
+            out.push('<rect x="' + x.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + (mo.key === "2026-11" ? "var(--accent)" : "#7d8aa0") + '"><title>' + MONTHS[mo.m - 1] + " " + mo.y + ": " + mo.v + " repos</title></rect>");
+            out.push('<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (by - 5).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)" font-family="IBM Plex Mono, monospace">' + mo.v + "</text>");
+          }
+        });
+        // x labels: month initials under active months + year markers
+        months.forEach(function (mo, i) {
+          var x = padL + i * step + step / 2;
+          if (mo.v > 0) {
+            out.push('<text x="' + x.toFixed(1) + '" y="' + (H - 20) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + MONTHS[mo.m - 1].charAt(0) + "</text>");
+          }
+          if (mo.m === 1 || i === 0) {
+            out.push('<text x="' + x.toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink-2)">' + mo.y + "</text>");
+          }
+        });
+        document.getElementById("monthbars").innerHTML = out.join("");
+      })();
+
+      // ---- Category bars ----
+      (function buildCats() {
+        var order = ["DevOps & Cloud", "Visuals & Learning", "Embedded & Apps"];
+        var counts = {};
+        REPOS.forEach(function (r) { counts[r.cat] = (counts[r.cat] || 0) + 1; });
+        var host = document.getElementById("cat-bars");
+        order.forEach(function (c) {
+          var v = counts[c] || 0;
+          var pct = Math.round((v / REPOS.length) * 100);
+          var row = document.createElement("div");
+          row.className = "cat-row";
+          row.innerHTML =
+            '<div class="cat-head"><span class="cat-name">' + esc(c) + '</span>' +
+            '<span class="cat-val">' + v + " repos · " + pct + '%</span></div>' +
+            '<div class="cat-track"><div class="cat-fill" style="width:' + pct + '%;background:' + CAT_COLORS[c] + '"></div></div>' +
+            '<p class="cat-desc">' + esc(CAT_BLURBS[c]) + "</p>";
+          host.appendChild(row);
+        });
+      })();
+
+      // ---- Filters + table ----
+      var state = { lang: "", q: "", cat: "", sort: "new" };
+
+      (function buildChips() {
+        var counts = {};
+        REPOS.forEach(function (r) { var k = langKey(r); counts[k] = (counts[k] || 0) + 1; });
+        var host = document.getElementById("lang-chips");
+        var all = document.createElement("button");
+        all.type = "button"; all.className = "chip"; all.textContent = "All languages";
+        all.setAttribute("aria-pressed", "true");
+        all.setAttribute("data-lang", "");
+        host.appendChild(all);
+        Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).forEach(function (k) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", "false");
+          b.setAttribute("data-lang", k);
+          b.innerHTML = '<span class="dot" style="background:' + LANG_COLORS[k] + '"></span>' + esc(k) + ' <span class="cnt">' + counts[k] + "</span>";
+          host.appendChild(b);
+        });
+        host.addEventListener("click", function (ev) {
+          var btn = ev.target.closest(".chip");
+          if (!btn) return;
+          state.lang = btn.getAttribute("data-lang");
+          host.querySelectorAll(".chip").forEach(function (c) {
+            c.setAttribute("aria-pressed", c === btn ? "true" : "false");
+          });
+          render();
+        });
+      })();
+
+      function render() {
+        var rows = REPOS.filter(function (r) {
+          if (state.lang && langKey(r) !== state.lang) return false;
+          if (state.cat && r.cat !== state.cat) return false;
+          if (state.q && r.name.toLowerCase().indexOf(state.q) === -1) return false;
+          return true;
+        });
+        rows.sort(function (a, b) {
+          if (state.sort === "az") return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1;
+          if (state.sort === "old") return a.date < b.date ? -1 : 1;
+          return a.date > b.date ? -1 : 1;
+        });
+        var tb = document.getElementById("tbody");
+        if (!rows.length) {
+          tb.innerHTML = '<tr class="empty-row"><td colspan="5">No repositories match these filters. Try clearing the search or picking another language.</td></tr>';
+        } else {
+          tb.innerHTML = rows.map(function (r) {
+            var lk = langKey(r);
+            return "<tr>" +
+              '<td class="repo-cell"><a class="repo-name" href="https://github.com/' + OWNER + "/" + encodeURIComponent(r.name) + '" target="_blank" rel="noopener">' + esc(r.name) + "</a></td>" +
+              '<td data-label="Language"><span class="lang-cell"><span class="dot" style="background:' + LANG_COLORS[lk] + '"></span>' + esc(lk) + "</span></td>" +
+              '<td data-label="Stream"><span class="cat-tag">' + esc(r.cat) + "</span></td>" +
+              '<td data-label="Created"><span class="date-cell">' + fmtDate(r.date) + "</span></td>" +
+              '<td data-label="Description">' + (r.desc ? '<span class="desc-yes">Has description</span>' : '<span class="desc-no">No description</span>') + "</td>" +
+              "</tr>";
+          }).join("");
+        }
+        document.getElementById("showing").textContent = "Showing " + rows.length + " of " + REPOS.length + " repositories";
+      }
+
+      document.getElementById("q").addEventListener("input", function (e) {
+        state.q = e.target.value.trim().toLowerCase();
+        render();
+      });
+      document.getElementById("f-cat").addEventListener("change", function (e) {
+        state.cat = e.target.value;
+        render();
+      });
+      document.getElementById("f-sort").addEventListener("change", function (e) {
+        state.sort = e.target.value;
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>
